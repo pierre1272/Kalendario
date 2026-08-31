@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HH · El Calendario Definitivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #10151c;
+    --panel: #1a232e;
+    --panel-2: #212c39;
+    --line: #2e3a4a;
+    --text: #edeef0;
+    --muted: #8a97a8;
+    --amber: #e8a33d;
+    --teal: #4fa6a6;
+    --radius: 10px;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:
+      linear-gradient(var(--bg), var(--bg)),
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 1px, transparent 1px 28px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.025) 0 1px, transparent 1px 28px);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding: 32px 16px 80px;
+  }
+  .wrap{ width:100%; max-width:640px; }
+
+  header{ text-align:center; margin-bottom:28px; }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:.14em;
+    color: var(--teal);
+    text-transform:uppercase;
+  }
+  h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size: clamp(28px, 6vw, 40px);
+    margin: 6px 0 4px;
+    letter-spacing:-0.01em;
+  }
+  header p.tagline{
+    color: var(--muted);
+    margin:0;
+    font-size:14px;
+  }
+
+  /* Hero: odometer-style "today" readout */
+  .today-card{
+    background: var(--panel);
+    border:1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px 18px;
+    margin: 22px 0 26px;
+    display:flex;
+    align-items:center;
+    gap:16px;
+    flex-wrap: wrap;
+  }
+  .odometer{
+    display:flex;
+    gap:4px;
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;
+  }
+  .odometer .digit{
+    background: var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:6px 4px;
+    min-width:20px;
+    text-align:center;
+    font-size:22px;
+    color: var(--amber);
+  }
+  .today-meta{ font-family:'Space Grotesk', sans-serif; }
+  .today-meta .date-big{ font-size:18px; font-weight:600; }
+  .today-meta .date-sub{ color:var(--muted); font-size:12.5px; font-family:'IBM Plex Mono', monospace; margin-top:2px; }
+
+  /* Quarter tabs — shows the 30:30:31 symmetry */
+  .quarter-row{
+    display:flex;
+    justify-content:center;
+    gap:6px;
+    margin-bottom:10px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color: var(--muted);
+  }
+  .quarter-row span{
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:3px 8px;
+  }
+  .quarter-row span.active{
+    border-color: var(--teal);
+    color: var(--teal);
+  }
+
+  /* Nav */
+  .nav{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:14px;
+  }
+  .nav button{
+    background: var(--panel);
+    border:1px solid var(--line);
+    color: var(--text);
+    width:38px; height:38px;
+    border-radius:8px;
+    font-size:16px;
+    cursor:pointer;
+  }
+  .nav button:hover{ border-color: var(--teal); color: var(--teal); }
+  .nav h2{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:20px;
+    margin:0;
+  }
+
+  /* Grid */
+  .weekdays{
+    display:grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap:6px;
+    margin-bottom:6px;
+  }
+  .weekdays div{
+    text-align:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color: var(--muted);
+  }
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap:6px;
+  }
+  .cell{
+    aspect-ratio: 1;
+    border-radius:8px;
+    border:1px solid var(--line);
+    background: var(--panel);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    position:relative;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:500;
+  }
+  .cell:hover{ border-color: var(--teal); }
+  .cell.empty{ visibility:hidden; cursor:default; }
+  .cell.today{ border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber) inset; }
+  .cell.today .num{ color: var(--amber); }
+  .cell .dot{
+    width:5px; height:5px; border-radius:50%;
+    background: var(--teal);
+    position:absolute; bottom:6px;
+  }
+
+  /* Xtra week banner */
+  .xtra-banner{
+    text-align:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color: var(--amber);
+    border:1px dashed var(--amber);
+    border-radius:8px;
+    padding:8px;
+    margin-bottom:12px;
+  }
+
+  footer{
+    text-align:center;
+    color: var(--muted);
+    font-size:12px;
+    margin-top:34px;
+    font-family:'IBM Plex Mono', monospace;
+  }
+
+  /* Modal */
+  .overlay{
+    position:fixed; inset:0;
+    background: rgba(0,0,0,.55);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    z-index:10;
+  }
+  .overlay.open{ display:flex; }
+  .modal{
+    background: var(--panel);
+    border:1px solid var(--line);
+    border-radius: var(--radius);
+    padding:20px;
+    width:100%;
+    max-width:360px;
+  }
+  .modal h3{ font-family:'Space Grotesk', sans-serif; margin:0 0 4px; }
+  .modal .sub{ color:var(--muted); font-size:12px; font-family:'IBM Plex Mono', monospace; margin-bottom:14px; }
+  .modal textarea{
+    width:100%;
+    min-height:90px;
+    background: var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:8px;
+    color: var(--text);
+    font-family:'IBM Plex Sans', sans-serif;
+    padding:10px;
+    resize:vertical;
+  }
+  .modal-actions{ display:flex; gap:8px; margin-top:14px; justify-content:flex-end; }
+  .modal-actions button{
+    border-radius:8px;
+    border:1px solid var(--line);
+    padding:8px 14px;
+    background: var(--panel-2);
+    color:var(--text);
+    cursor:pointer;
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size:13px;
+  }
+  .modal-actions button.primary{ border-color: var(--teal); color: var(--teal); }
+  .modal-actions button.danger{ border-color:#b5544a; color:#e08a80; }
+
+  @media (prefers-reduced-motion: reduce){ * { transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Reforma del calendario · Hanke–Henry</div>
+    <h1>Calendario HH</h1>
+    <p class="tagline">Cada fecha, el mismo día de la semana. Para siempre.</p>
+  </header>
+
+  <div class="today-card">
+    <div class="odometer" id="odometer"></div>
+    <div class="today-meta">
+      <div class="date-big" id="todayBig">—</div>
+      <div class="date-sub" id="todaySub">—</div>
+    </div>
+  </div>
+
+  <div class="quarter-row" id="quarterRow"></div>
+
+  <div class="nav">
+    <button id="prevBtn">‹</button>
+    <h2 id="monthTitle">—</h2>
+    <button id="nextBtn">›</button>
+  </div>
+
+  <div id="xtraBanner" class="xtra-banner" style="display:none;">
+    Semana <strong>Xtra</strong> — la semana 53 que ajusta el calendario cada 5–6 años
+  </div>
+
+  <div class="weekdays" id="weekdaysRow"></div>
+  <div class="grid" id="grid"></div>
+
+  <footer>Basado en la propuesta Hanke–Henry Permanent Calendar (2011)</footer>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h3>Recordatorio</h3>
+    <div class="sub" id="modalDate">—</div>
+    <textarea id="noteText" placeholder="Escribe algo para este día..."></textarea>
+    <div class="modal-actions">
+      <button id="deleteBtn" class="danger">Borrar</button>
+      <button id="cancelBtn">Cancelar</button>
+      <button id="saveBtn" class="primary">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- Núcleo del calendario Hanke-Henry ---------- */
+
+const MONTH_NAMES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const MONTH_LENGTHS = [30,30,31,30,30,31,30,30,31,30,30,31]; // 30:30:31 por trimestre
+const WEEKDAY_NAMES = ["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
+
+const MONTH_OFFSETS = (() => {
+  const offs = []; let acc = 0;
+  for (let i = 0; i < 12; i++) { offs.push(acc); acc += MONTH_LENGTHS[i]; }
+  return offs;
+})(); // días acumulados antes de cada mes: [0,30,60,91,121,151,182,212,242,273,303,333]
+
+// Semana ISO de una fecha normal (algoritmo estándar ISO 8601)
+function getISOWeekInfo(date) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = (d.getUTCDay() + 6) % 7; // Lun=0 ... Dom=6
+  d.setUTCDate(d.getUTCDate() - dayNum + 3);
+  const isoYear = d.getUTCFullYear();
+  const yearStart = new Date(Date.UTC(isoYear, 0, 1));
+  const isoWeek = Math.round((((d - yearStart) / 86400000) + 1) / 7);
+  return { isoYear, isoWeek, isoWeekday: dayNum + 1 };
+}
+
+// ¿El año HH tiene 53 semanas (con semana Xtra) o 52?
+function isLongHHYear(y) {
+  const p = (yy) => (yy + Math.floor(yy/4) - Math.floor(yy/100) + Math.floor(yy/400)) % 7;
+  return p(y) === 4 || p(y - 1) === 3;
+}
+
+// Convierte una fecha normal (Gregoriana) a fecha Hanke-Henry
+function gregorianToHH(date) {
+  const { isoYear, isoWeek, isoWeekday } = getISOWeekInfo(date);
+  const dayOfYear = (isoWeek - 1) * 7 + isoWeekday; // 1..371
+  if (dayOfYear <= 364) {
+    let m = 11;
+    for (let i = 0; i < 12; i++) {
+      if (dayOfYear <= MONTH_OFFSETS[i] + MONTH_LENGTHS[i]) { m = i; break; }
+    }
+    return { year: isoYear, month: m, day: dayOfYear - MONTH_OFFSETS[m], weekday: isoWeekday, isXtra: false };
+  }
+  return { year: isoYear, month: -1, day: dayOfYear - 364, weekday: isoWeekday, isXtra: true };
+}
+
+// Día de la semana (1..7) en que siempre empieza un mes dado — es fijo todos los años
+function firstWeekdayOfMonth(monthIndex) {
+  return (MONTH_OFFSETS[monthIndex] % 7) + 1;
+}
+
+/* ---------- Estado y render ---------- */
+
+const today = gregorianToHH(new Date());
+let view = { year: today.year, month: today.month }; // month: 0-11, o -1 para semana Xtra
+
+const REMINDERS_KEY = "hh-calendar-reminders";
+function loadReminders() {
+  try { return JSON.parse(localStorage.getItem(REMINDERS_KEY)) || {}; }
+  catch (e) { return {}; }
+}
+function saveReminders(obj) { localStorage.setItem(REMINDERS_KEY, JSON.stringify(obj)); }
+function keyFor(year, month, day) { return `${year}-${month}-${day}`; }
+
+function renderOdometer() {
+  const dayOfYear = today.isXtra ? 364 + today.day : MONTH_OFFSETS[today.month] + today.day;
+  const digits = String(dayOfYear).padStart(3, "0").split("");
+  const el = document.getElementById("odometer");
+  el.innerHTML = digits.map(d => `<div class="digit">${d}</div>`).join("");
+}
+
+function renderTodayCard() {
+  document.getElementById("todayBig").textContent = today.isXtra
+    ? `Xtra · día ${today.day} / año ${today.year}`
+    : `${today.day} de ${MONTH_NAMES[today.month]}, ${today.year}`;
+  document.getElementById("todaySub").textContent = `${WEEKDAY_NAMES[today.weekday - 1]} · día ${today.isXtra ? 364 + today.day : MONTH_OFFSETS[today.month] + today.day} del año HH`;
+}
+
+function renderQuarterRow() {
+  const q = view.month === -1 ? 3 : Math.floor(view.month / 3);
+  const row = document.getElementById("quarterRow");
+  row.innerHTML = "";
+  for (let i = 0; i < 4; i++) {
+    const span = document.createElement("span");
+    span.textContent = `T${i + 1}`;
+    if (i === q) span.classList.add("active");
+    row.appendChild(span);
+  }
+}
+
+function renderWeekdaysRow() {
+  const row = document.getElementById("weekdaysRow");
+  row.innerHTML = WEEKDAY_NAMES.map(w => `<div>${w}</div>`).join("");
+}
+
+function renderGrid() {
+  const grid = document.getElementById("grid");
+  const banner = document.getElementById("xtraBanner");
+  grid.innerHTML = "";
+  const reminders = loadReminders();
+
+  if (view.month === -1) {
+    banner.style.display = "block";
+    document.getElementById("monthTitle").textContent = `Semana Xtra · ${view.year}`;
+    for (let day = 1; day <= 7; day++) {
+      grid.appendChild(makeCell(day, view.year, -1, day));
+    }
+    return;
+  }
+  banner.style.display = "none";
+  document.getElementById("monthTitle").textContent = `${MONTH_NAMES[view.month]} · ${view.year}`;
+
+  const length = MONTH_LENGTHS[view.month];
+  const startWeekday = firstWeekdayOfMonth(view.month); // 1..7
+  for (let i = 1; i < startWeekday; i++) {
+    const empty = document.createElement("div");
+    empty.className = "cell empty";
+    grid.appendChild(empty);
+  }
+  for (let day = 1; day <= length; day++) {
+    grid.appendChild(makeCell(day, view.year, view.month, day));
+  }
+
+  function makeCell(num, year, month, day) {
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    const isToday = today.year === year && today.month === month && today.day === day;
+    if (isToday) cell.classList.add("today");
+    const k = keyFor(year, month, day);
+    cell.innerHTML = `<span class="num">${num}</span>`;
+    if (reminders[k]) {
+      const dot = document.createElement("div");
+      dot.className = "dot";
+      cell.appendChild(dot);
+    }
+    cell.addEventListener("click", () => openModal(year, month, day));
+    return cell;
+  }
+}
+
+function renderAll() {
+  renderOdometer();
+  renderTodayCard();
+  renderQuarterRow();
+  renderWeekdaysRow();
+  renderGrid();
+}
+
+/* ---------- Navegación ---------- */
+
+document.getElementById("prevBtn").addEventListener("click", () => {
+  if (view.month === -1) { view.month = 11; }
+  else if (view.month === 0) {
+    view.year -= 1;
+    view.month = isLongHHYear(view.year) ? -1 : 11;
+  } else { view.month -= 1; }
+  renderAll();
+});
+
+document.getElementById("nextBtn").addEventListener("click", () => {
+  if (view.month === -1) { view.year += 1; view.month = 0; }
+  else if (view.month === 11) { view.month = isLongHHYear(view.year) ? -1 : (view.year += 1, 0); }
+  else { view.month += 1; }
+  renderAll();
+});
+
+/* ---------- Modal de recordatorios ---------- */
+
+let activeKey = null;
+const overlay = document.getElementById("overlay");
+
+function openModal(year, month, day) {
+  activeKey = keyFor(year, month, day);
+  const reminders = loadReminders();
+  const label = month === -1 ? `Xtra · día ${day} · ${year}` : `${day} de ${MONTH_NAMES[month]} · ${year}`;
+  document.getElementById("modalDate").textContent = label;
+  document.getElementById("noteText").value = reminders[activeKey] || "";
+  overlay.classList.add("open");
+}
+function closeModal() { overlay.classList.remove("open"); activeKey = null; }
+
+document.getElementById("cancelBtn").addEventListener("click", closeModal);
+document.getElementById("overlay").addEventListener("click", (e) => { if (e.target === overlay) closeModal(); });
+
+document.getElementById("saveBtn").addEventListener("click", () => {
+  const text = document.getElementById("noteText").value.trim();
+  const reminders = loadReminders();
+  if (text) reminders[activeKey] = text; else delete reminders[activeKey];
+  saveReminders(reminders);
+  closeModal();
+  renderGrid();
+});
+
+document.getElementById("deleteBtn").addEventListener("click", () => {
+  const reminders = loadReminders();
+  delete reminders[activeKey];
+  saveReminders(reminders);
+  closeModal();
+  renderGrid();
+});
+
+renderAll();
+</script>
+</body>
+</html>
